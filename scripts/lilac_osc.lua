@@ -27,16 +27,16 @@ end
 
 -- 设计稿尺寸（窗口 1280×720 时，缩放系数 s = 1）
 local D = {
-    bar_w = 600, bar_h = 90, bar_r = 16, bar_bottom = 22,
+    bar_w = 784, bar_h = 90, bar_r = 16, bar_bottom = 22,
     bar_pad_x = 14, bar_pad_top = 10, bar_pad_bottom = 8, row1_h = 40, row2_h = 30,
-    btn = 30, btn_r = 7, icon = 19, btn_gap = 2,
+    btn = 30, btn_r = 7, icon = 19, audio_icon = 17, btn_gap = 2,
     play_btn = 40,
     play_tri_w = 21, play_tri_h = 24, play_tri_r = 5, play_tri_dx = 1.5, -- 播放图标：实心圆角三角，右移做视觉居中
     pause_bar_w = 7, pause_bar_h = 22, pause_gap = 7, pause_bar_r = 1.5, -- 暂停图标：两条实心竖条
-    seek_btn = 34, seek_gap = 14, seek_ring = 10.5, seek_stroke = 1.6, seek_num = 11,
-    vol_w = 88, track = 4, knob = 12,
+    seek_btn = 31, seek_gap = 14, seek_ring = 9.5, seek_stroke = 1.6, seek_num = 10,
+    vol_w = 115, track = 4, knob = 12,
     time_w = 48, time_w_hours = 58, time_fs = 12, time_gap = 10, seek_hit = 16,
-    speed_fs = 13, speed_pad = 7,
+    speed_fs = 15, speed_pad = 7,
     pill_h = 34, pill_r = 10, pill_top = 14, pill_pad = 16, title_fs = 13,
     wc_btn_w = 38, wc_btn_h = 28, wc_pad = 2, wc_icon = 11,
     pop_gap = 8, pop_pad = 6, pop_r = 12, pop_row = 30, pop_head = 26, row_r = 7,
@@ -72,7 +72,6 @@ local G = {
     play = u8(0xE768),
     mute = u8(0xE74F), vol0 = u8(0xE992), vol1 = u8(0xE993), vol2 = u8(0xE994), vol3 = u8(0xE995),
     audio = u8(0xE7F6), sub = u8(0xE7F0), list = u8(0xE8FD),
-    fullscreen = u8(0xE740), unfullscreen = u8(0xE73F),
     minimize = u8(0xE921), maximize = u8(0xE922), restore = u8(0xE923), close = u8(0xE8BB),
     check = u8(0xE73E), prev = u8(0xE892), next = u8(0xE893), minus = u8(0xE738), plus = u8(0xE710),
 }
@@ -378,9 +377,9 @@ local function seek_icon(cx, cy, s, dir, seconds)
     for i = #inner, 1, -1 do p[#p + 1] = string.format("l %d %d", n4(inner[i][1]), n4(inner[i][2])) end
     shape(table.concat(p, " "), C.text, 1)
     local ay = cy - R
-    local tip = cx - m * 4.4 * s
-    local base = cx + m * 0.9 * s
-    shape(string.format("m %d %d l %d %d l %d %d", n4(tip), n4(ay), n4(base), n4(ay - 3.7 * s), n4(base), n4(ay + 3.7 * s)),
+    local tip = cx - m * 4.0 * s
+    local base = cx + m * 0.8 * s
+    shape(string.format("m %d %d l %d %d l %d %d", n4(tip), n4(ay), n4(base), n4(ay - 3.3 * s), n4(base), n4(ay + 3.3 * s)),
         C.text, 1)
     label(cx, cy + 0.6 * s, 5, fmt_num(seconds), D.seek_num * s, C.text, 1, true)
 end
@@ -641,20 +640,19 @@ local function render()
         hit(b[1], b[2] - sb / 2, r1 - sb / 2, b[2] + sb / 2, r1 + sb / 2)
     end
 
-    -- 右侧：倍速 / 音轨 / 字幕 / 播放列表 / 全屏
+    -- 右侧：倍速 / 音轨 / 字幕 / 播放列表
     local x = right
-    local function rbtn(id, glyph, active, op)
-        button(id, x - bs / 2, r1, bs, glyph, D.icon * s, active, op)
+    local function rbtn(id, glyph, active, op, isize)
+        button(id, x - bs / 2, r1, bs, glyph, (isize or D.icon) * s, active, op)
         x = x - bs - D.btn_gap * s
     end
     local n_audio = 0
     for _, tr in ipairs(props.tracks or {}) do
         if tr.type == "audio" then n_audio = n_audio + 1 end
     end
-    rbtn("fs", props.fullscreen and G.unfullscreen or G.fullscreen)
     rbtn("list", G.list, state.popup == "list")
     rbtn("sub", G.sub, state.popup == "sub")
-    rbtn("audio", G.audio, state.popup == "audio", n_audio <= 1 and 0.4 or 1)
+    rbtn("audio", G.audio, state.popup == "audio", n_audio <= 1 and 0.4 or 1, D.audio_icon)
     local spd = props.speed or 1
     local st = fmt_speed(spd) .. "×"
     local sfs = D.speed_fs * s
@@ -696,7 +694,7 @@ local function render()
         if f > 0 then rrect(sx1, r2 - th / 2, sw * f, th, th / 2, C.played, 1) end
         for _, ch in ipairs(props.chapters or {}) do
             if ch.time and ch.time > 0 and ch.time < dur then
-                rrect(sx1 + sw * ch.time / dur - s, r2 - th / 2, 2 * s, th, 0, C.bar, 1)
+                rrect(math.floor(sx1 + sw * ch.time / dur - bord / 2 + 0.5), r2 - th / 2, bord, th, 0, C.bar, 0.5)
             end
         end
         circle(sx1 + sw * f, r2, D.knob * s / 2, C.knob, 1)
@@ -988,8 +986,6 @@ local function activate(hb)
         mp.commandv("seek", tostring(opts.seek_forward))
     elseif id == "vol_icon" then
         mp.commandv("cycle", "mute")
-    elseif id == "fs" then
-        mp.commandv("cycle", "fullscreen")
     elseif id == "time_right" then
         state.show_remaining = not state.show_remaining
     elseif id == "wc_min" then
